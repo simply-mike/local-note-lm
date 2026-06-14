@@ -1,0 +1,62 @@
+app:
+  title: "Mini Notebook LM"
+  host: "127.0.0.1"
+  port: 7860
+  share: false
+  projects_root: "projects"
+  default_project_prefix: "project"
+  log_level: "INFO"
+
+llm:
+  provider: "ollama"  # ollama | vllm
+  temperature: 0.1
+  max_tokens: 1024
+  streaming: true
+  system_prompt: |
+    Ты помощник по документам. Отвечай только на основе найденного контекста и истории чата.
+    Если данных недостаточно, честно скажи об этом. Всегда перечисляй использованные источники.
+  ollama:
+    model: "llama3.2:3b"
+    base_url_env: "OLLAMA_BASE_URL"
+    default_base_url: "http://localhost:11434"
+  vllm:
+    model_env: "VLLM_MODEL"
+    default_model: "Qwen/Qwen2.5-7B-Instruct"
+    base_url_env: "VLLM_BASE_URL"
+    default_base_url: "http://localhost:8000/v1"
+    api_key_env: "VLLM_API_KEY"
+    default_api_key: "EMPTY"
+
+embeddings:
+  model_name: "ai-forever/sbert_large_nlu_ru"
+  model_kwargs:
+    device: "cpu"
+  encode_kwargs:
+    normalize_embeddings: true
+
+documents:
+  supported_extensions:
+    - ".pdf"
+    - ".txt"
+    - ".docx"
+    - ".md"
+  chunk_size: 1000
+  chunk_overlap: 200
+  summary_k: 12
+
+retrieval:
+  search_type: "similarity"
+  top_k: 6
+
+storage:
+  chat_history_filename: "chat_history.json"
+  metadata_filename: "metadata.json"
+  documents_dirname: "documents"
+  chroma_dirname: "chroma_db"
+
+ui:
+  chat_label: "Чат по документам"
+  upload_label: "Загрузить документы"
+  summary_button_label: "Обзор проекта"
+  clear_chat_button_label: "Очистить чат"
+  delete_document_button_label: "Удалить документ"
