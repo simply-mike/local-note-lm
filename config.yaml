@@ -4,11 +4,12 @@ app:
   port: 7860
   share: false
   projects_root: "projects"
+  cache_root: ".cache"
   default_project_prefix: "project"
   log_level: "INFO"
 
 llm:
-  provider: "ollama"  # ollama | vllm
+  provider: "ollama"
   temperature: 0.1
   max_tokens: 1024
   streaming: true

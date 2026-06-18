@@ -11,16 +11,16 @@ from src.core.document_processor import DocumentProcessor
 from src.core.project_manager import ProjectManager
 from src.core.rag_pipeline import RAGPipeline
 from src.ui.components import build_app
-from src.utils.helpers import load_yaml_config
+from src.utils.helpers import configure_local_model_cache, load_yaml_config
 from src.utils.logging import configure_logging, get_logger
 
 
 def main() -> None:
-    """Bootstrap services, build the Gradio UI, and launch the application."""
     root_dir = Path(__file__).resolve().parent
     load_dotenv(root_dir / ".env")
 
     config = load_yaml_config(root_dir / "config.yaml")
+    configure_local_model_cache(root_dir=root_dir, cache_root=config["app"]["cache_root"])
     configure_logging(config["app"]["log_level"])
     logger = get_logger(__name__)
 
@@ -46,6 +46,7 @@ def main() -> None:
         server_name=config["app"]["host"],
         server_port=config["app"]["port"],
         share=config["app"]["share"],
+        show_api=False,
     )
 
 

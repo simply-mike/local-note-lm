@@ -20,8 +20,6 @@ from src.utils.logging import get_logger
 
 
 class DocumentProcessor:
-    """Copy uploaded files into a project and convert them into chunked LangChain documents."""
-
     def __init__(self, config: dict[str, Any], project_manager: ProjectManager) -> None:
         self.config = config
         self.project_manager = project_manager
@@ -33,7 +31,6 @@ class DocumentProcessor:
         )
 
     def ingest_files(self, project_slug: str, file_paths: list[str]) -> tuple[list[Document], list[str]]:
-        """Copy uploaded files into project storage, load them, and return chunked documents."""
         if not file_paths:
             return [], []
 
@@ -66,7 +63,6 @@ class DocumentProcessor:
         return processed_chunks, imported_files
 
     def load_existing_project_documents(self, project_slug: str) -> list[Document]:
-        """Reload all source files from a project and return chunked documents."""
         documents: list[Document] = []
         for filename in self.project_manager.list_project_documents(project_slug):
             path = self.project_manager.get_project_paths(project_slug).documents_dir / filename
@@ -74,7 +70,6 @@ class DocumentProcessor:
         return documents
 
     def _load_file(self, path: Path) -> list[Document]:
-        """Load one source file with the matching LangChain loader."""
         suffix = path.suffix.lower()
         if suffix == ".pdf":
             loader = PyPDFLoader(str(path))
@@ -93,7 +88,6 @@ class DocumentProcessor:
         return documents
 
     def _chunk_documents(self, documents: list[Document], source_name: str) -> list[Document]:
-        """Split loaded documents into retrieval-ready chunks with consistent metadata."""
         for document in documents:
             document.metadata = {
                 **document.metadata,
@@ -107,7 +101,6 @@ class DocumentProcessor:
         return chunks
 
     def _resolve_target_path(self, documents_dir: Path, filename: str) -> Path:
-        """Create a non-destructive destination path when a filename already exists."""
         candidate = documents_dir / filename
         if not candidate.exists():
             return candidate

@@ -27,10 +27,9 @@ def build_app(
     rag_pipeline: RAGPipeline,
     chat_manager: ChatManager,
 ) -> gr.Blocks:
-    """Construct the full Gradio app and connect UI events to core services."""
     logger = get_logger(__name__)
 
-    def create_project(name: str, description: str) -> tuple[list[str], str, str, str, list[dict[str, str]]]:
+    def create_project(name: str, description: str):
         if not name.strip():
             raise gr.Error("Введите название проекта.")
         metadata = project_manager.create_project(name, description)
@@ -44,7 +43,7 @@ def build_app(
             [],
         )
 
-    def load_project(project_slug: str) -> tuple[str, str, list[dict[str, str]]]:
+    def load_project(project_slug: str):
         if not project_slug:
             return "Проект не выбран.", list_documents_markdown([]), []
         metadata = project_manager.load_project_metadata(project_slug)
@@ -55,7 +54,7 @@ def build_app(
             format_chat_history_for_gradio(history),
         )
 
-    def upload_documents(project_slug: str, files: list[Any]) -> tuple[str, str]:
+    def upload_documents(project_slug: str, files: list[Any]):
         if not project_slug:
             raise gr.Error("Сначала выберите проект.")
         if not files:
@@ -68,7 +67,7 @@ def build_app(
         logger.info("Uploaded %s files into project '%s'", len(imported_files), project_slug)
         return format_project_status(metadata), list_documents_markdown(project_manager.list_project_documents(project_slug))
 
-    def ask_question(project_slug: str, question: str, history: list[dict[str, str]]):
+    def ask_question(project_slug: str, question: str, history: Any):
         if not project_slug:
             raise gr.Error("Сначала выберите проект.")
         if not question.strip():
@@ -83,18 +82,18 @@ def build_app(
             history[-1]["content"] = f"{payload['answer']}\n\n{citations_block}".strip()
             yield history, ""
 
-    def summarize_project(project_slug: str) -> str:
+    def summarize_project(project_slug: str):
         if not project_slug:
             raise gr.Error("Сначала выберите проект.")
         return chat_manager.build_project_summary(project_slug)
 
-    def clear_chat(project_slug: str) -> list[dict[str, str]]:
+    def clear_chat(project_slug: str):
         if not project_slug:
             raise gr.Error("Сначала выберите проект.")
         project_manager.clear_chat_history(project_slug)
         return []
 
-    def delete_document(project_slug: str, filename: str) -> tuple[str, str]:
+    def delete_document(project_slug: str, filename: str):
         if not project_slug:
             raise gr.Error("Сначала выберите проект.")
         if not filename:
@@ -147,33 +146,49 @@ def build_app(
             fn=create_project,
             inputs=[project_name, project_description],
             outputs=[project_selector, project_status, documents_view, question_box, chatbot],
+            show_api=False,
         )
         project_selector.change(
             fn=load_project,
             inputs=[project_selector],
             outputs=[project_status, documents_view, chatbot],
+            show_api=False,
         )
         upload_button.click(
             fn=upload_documents,
             inputs=[project_selector, uploader],
             outputs=[project_status, documents_view],
+            show_api=False,
         )
         ask_button.click(
             fn=ask_question,
             inputs=[project_selector, question_box, chatbot],
             outputs=[chatbot, question_box],
+            show_api=False,
         )
         question_box.submit(
             fn=ask_question,
             inputs=[project_selector, question_box, chatbot],
             outputs=[chatbot, question_box],
+            show_api=False,
         )
-        summary_button.click(fn=summarize_project, inputs=[project_selector], outputs=[summary_output])
-        clear_chat_button.click(fn=clear_chat, inputs=[project_selector], outputs=[chatbot])
+        summary_button.click(
+            fn=summarize_project,
+            inputs=[project_selector],
+            outputs=[summary_output],
+            show_api=False,
+        )
+        clear_chat_button.click(
+            fn=clear_chat,
+            inputs=[project_selector],
+            outputs=[chatbot],
+            show_api=False,
+        )
         delete_document_button.click(
             fn=delete_document,
             inputs=[project_selector, delete_document_name],
             outputs=[project_status, documents_view],
+            show_api=False,
         )
 
     return app

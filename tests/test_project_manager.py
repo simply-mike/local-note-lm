@@ -14,7 +14,6 @@ from src.core.project_manager import ProjectManager
 
 
 def build_config() -> dict:
-    """Return a minimal config fixture for project manager tests."""
     return {
         "app": {
             "projects_root": "projects",
@@ -30,13 +29,10 @@ def build_config() -> dict:
 
 
 def build_manager(tmp_path: Path) -> ProjectManager:
-    """Create a project manager rooted in a temporary directory."""
     return ProjectManager(root_dir=tmp_path, config=build_config())
 
 
 class ProjectManagerSmokeTests(unittest.TestCase):
-    """unittest-based smoke coverage for project manager flows."""
-
     def setUp(self) -> None:
         self.temp_dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp_dir.cleanup)

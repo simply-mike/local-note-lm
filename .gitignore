@@ -4,5 +4,8 @@ __pycache__/
 .DS_Store
 .env
 .venv/
+.venv312/
 venv/
+.cache/
+.private-notes/
 projects/

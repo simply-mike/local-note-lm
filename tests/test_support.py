@@ -1,4 +1,4 @@
-"""Test-only dependency stubs for running smoke tests before full deps are installed."""
+"""Dependency stubs for smoke tests."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ from pathlib import Path
 
 
 def install_dependency_stubs() -> None:
-    """Register minimal stand-ins for optional runtime dependencies used by smoke tests."""
     if "yaml" not in sys.modules:
         yaml_module = types.ModuleType("yaml")
         yaml_module.safe_load = lambda content: {}

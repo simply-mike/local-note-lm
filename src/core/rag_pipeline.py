@@ -14,8 +14,6 @@ from src.utils.logging import get_logger
 
 
 class RAGPipeline:
-    """Manage embeddings, vector storage, retrieval, and citation preparation."""
-
     def __init__(self, config: dict[str, Any], project_manager: ProjectManager) -> None:
         self.config = config
         self.project_manager = project_manager
@@ -28,7 +26,6 @@ class RAGPipeline:
         )
 
     def get_vector_store(self, project_slug: str) -> Chroma:
-        """Return the persistent Chroma collection bound to one project."""
         paths = self.project_manager.get_project_paths(project_slug)
         return Chroma(
             collection_name=f"project_{project_slug}",
@@ -37,7 +34,6 @@ class RAGPipeline:
         )
 
     def index_documents(self, project_slug: str, documents: list[Document]) -> int:
-        """Add chunked documents to the project's persistent Chroma collection."""
         if not documents:
             return 0
         vector_store = self.get_vector_store(project_slug)
@@ -46,7 +42,6 @@ class RAGPipeline:
         return len(documents)
 
     def delete_document_chunks(self, project_slug: str, source_filename: str) -> int:
-        """Delete all vector entries whose source matches the removed original document."""
         vector_store = self.get_vector_store(project_slug)
         collection = vector_store.get(where={"source": source_filename})
         ids = collection.get("ids", [])
@@ -56,7 +51,6 @@ class RAGPipeline:
         return len(ids)
 
     def retrieve(self, project_slug: str, query: str) -> list[Document]:
-        """Retrieve top-k relevant chunks for a user query."""
         if not query.strip():
             return []
         vector_store = self.get_vector_store(project_slug)
@@ -71,7 +65,6 @@ class RAGPipeline:
             return []
 
     def build_citations(self, documents: list[Document]) -> list[dict[str, Any]]:
-        """Convert retrieved chunks into compact citation payloads for UI and history."""
         citations: list[dict[str, Any]] = []
         seen_keys: set[tuple[str, int]] = set()
 
@@ -97,7 +90,6 @@ class RAGPipeline:
         return citations
 
     def collect_summary_context(self, project_slug: str) -> str:
-        """Build a compact multi-document context string for project-level summarization."""
         vector_store = self.get_vector_store(project_slug)
         raw = vector_store.get(limit=self.config["documents"]["summary_k"], include=["documents", "metadatas"])
         grouped: dict[str, list[str]] = defaultdict(list)

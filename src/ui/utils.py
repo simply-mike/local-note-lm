@@ -6,12 +6,10 @@ from typing import Any
 
 
 def build_project_choices(projects: list[dict[str, Any]]) -> list[str]:
-    """Extract project slugs for dropdown choice lists."""
     return [project["slug"] for project in projects]
 
 
 def format_project_status(metadata: dict[str, Any]) -> str:
-    """Render a compact Markdown summary of the selected project."""
     if not metadata:
         return "Проект не выбран."
     return (
@@ -23,7 +21,6 @@ def format_project_status(metadata: dict[str, Any]) -> str:
 
 
 def list_documents_markdown(documents: list[str]) -> str:
-    """Render uploaded documents as a simple Markdown list."""
     if not documents:
         return "Документы пока не загружены."
     lines = ["### Документы"] + [f"- `{name}`" for name in documents]
@@ -31,7 +28,6 @@ def list_documents_markdown(documents: list[str]) -> str:
 
 
 def format_citations(citations: list[dict[str, Any]]) -> str:
-    """Format citations into a short Markdown appendix for chat responses."""
     if not citations:
         return "Источники: не найдены"
     lines = ["Источники:"]
@@ -43,7 +39,6 @@ def format_citations(citations: list[dict[str, Any]]) -> str:
 
 
 def format_chat_history_for_gradio(messages: list[dict[str, Any]]) -> list[dict[str, str]]:
-    """Convert persisted history records into Gradio `type='messages'` payloads."""
     formatted: list[dict[str, str]] = []
     for item in messages:
         content = str(item.get("content", ""))

@@ -15,7 +15,6 @@ from src.core.project_manager import ProjectManager
 
 
 def build_config() -> dict:
-    """Return a minimal config fixture for document processor tests."""
     return {
         "app": {
             "projects_root": "projects",
@@ -37,7 +36,6 @@ def build_config() -> dict:
 
 
 def build_manager_and_processor(tmp_path: Path) -> tuple[ProjectManager, DocumentProcessor]:
-    """Create test services rooted in a temporary directory."""
     config = build_config()
     manager = ProjectManager(root_dir=tmp_path, config=config)
     manager.create_project("Smoke Project")
@@ -46,8 +44,6 @@ def build_manager_and_processor(tmp_path: Path) -> tuple[ProjectManager, Documen
 
 
 class DocumentProcessorSmokeTests(unittest.TestCase):
-    """unittest-based smoke coverage for ingestion flows."""
-
     def setUp(self) -> None:
         self.temp_dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp_dir.cleanup)
