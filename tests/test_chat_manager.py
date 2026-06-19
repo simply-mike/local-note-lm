@@ -17,8 +17,6 @@ from src.core.project_manager import ProjectManager
 
 
 class DummyRAGPipeline:
-    """Minimal retrieval stub for chat manager tests."""
-
     def retrieve(self, project_slug: str, query: str) -> list[object]:
         return []
 
@@ -30,8 +28,6 @@ class DummyRAGPipeline:
 
 
 class EmptyStreamingLLM:
-    """LLM stub that produces no tokens, exercising fallback behavior."""
-
     def stream(self, messages: list[object]):
         return iter(())
 
@@ -39,8 +35,20 @@ class EmptyStreamingLLM:
         return AIMessage(content="summary")
 
 
+class CitationLeakingLLM:
+    def stream(self, messages: list[object]):
+        return iter(
+            [
+                AIMessage(content="Ответ по документу.\n\n"),
+                AIMessage(content="Источники:\n- fake.txt"),
+            ]
+        )
+
+    def invoke(self, messages: list[object]) -> AIMessage:
+        return AIMessage(content="summary")
+
+
 def build_config() -> dict:
-    """Return a minimal config fixture for chat manager tests."""
     return {
         "app": {
             "projects_root": "projects",
@@ -76,8 +84,6 @@ def build_config() -> dict:
 
 
 class ChatManagerSmokeTests(unittest.TestCase):
-    """Smoke coverage for empty streaming and summary empty-state flows."""
-
     def setUp(self) -> None:
         self.temp_dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp_dir.cleanup)
@@ -90,7 +96,7 @@ class ChatManagerSmokeTests(unittest.TestCase):
             project_manager=self.project_manager,
             rag_pipeline=DummyRAGPipeline(),
         )
-        self.chat_manager._create_llm = lambda: EmptyStreamingLLM()  # type: ignore[method-assign]
+        self.chat_manager._create_llm = lambda: EmptyStreamingLLM()
 
     def test_answer_question_persists_fallback_response(self) -> None:
         payloads = list(self.chat_manager.answer_question("smoke-project", "Что в документах?"))
@@ -106,6 +112,17 @@ class ChatManagerSmokeTests(unittest.TestCase):
     def test_build_project_summary_returns_empty_state_message(self) -> None:
         summary = self.chat_manager.build_project_summary("smoke-project")
         self.assertIn("пока нет проиндексированных документов", summary)
+
+    def test_answer_question_strips_model_generated_sources_block(self) -> None:
+        self.chat_manager._create_llm = lambda: CitationLeakingLLM()
+
+        payloads = list(self.chat_manager.answer_question("smoke-project", "Что в документах?"))
+
+        self.assertTrue(payloads)
+        self.assertEqual(payloads[-1]["answer"], "Ответ по документу.")
+
+        history = self.project_manager.load_chat_history("smoke-project")
+        self.assertEqual(history["messages"][-1]["content"], "Ответ по документу.")
 
 
 if __name__ == "__main__":

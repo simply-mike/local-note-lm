@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from typing import Any, Generator
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
@@ -16,8 +17,6 @@ from src.utils.logging import get_logger
 
 
 class ChatManager:
-    """Answer questions over one project, stream responses, and persist chat history."""
-
     def __init__(
         self,
         config: dict[str, Any],
@@ -30,7 +29,6 @@ class ChatManager:
         self.logger = get_logger(__name__)
 
     def answer_question(self, project_slug: str, question: str) -> Generator[dict[str, Any], None, None]:
-        """Stream an answer payload with text and citations for a project-scoped question."""
         question = question.strip()
         if not question:
             raise ValueError("Question must not be empty.")
@@ -48,9 +46,12 @@ class ChatManager:
             if not content:
                 continue
             answer_chunks.append(content)
-            yield {"answer": "".join(answer_chunks), "citations": citations}
+            yield {
+                "answer": self._strip_generated_citations("".join(answer_chunks)),
+                "citations": citations,
+            }
 
-        final_answer = "".join(answer_chunks).strip()
+        final_answer = self._strip_generated_citations("".join(answer_chunks))
         if not final_answer:
             final_answer = "Не удалось получить ответ от модели. Попробуйте повторить запрос."
             yield {"answer": final_answer, "citations": citations}
@@ -60,7 +61,6 @@ class ChatManager:
         self.logger.info("Answered question for project '%s' with %s citations", project_slug, len(citations))
 
     def build_project_summary(self, project_slug: str) -> str:
-        """Generate a short project-wide summary from indexed representative chunks."""
         context = self.rag_pipeline.collect_summary_context(project_slug)
         if not context.strip():
             return "В проекте пока нет проиндексированных документов для обзора."
@@ -85,7 +85,6 @@ class ChatManager:
         content: str,
         citations: list[dict[str, Any]],
     ) -> None:
-        """Append one message record to persistent history."""
         payload = self.project_manager.load_chat_history(project_slug)
         payload.setdefault("messages", []).append(
             {
@@ -98,7 +97,6 @@ class ChatManager:
         self.project_manager.save_chat_history(project_slug, payload)
 
     def _build_context(self, documents: list[Any]) -> str:
-        """Join retrieved chunks into a source-annotated context block."""
         if not documents:
             return "Контекст не найден."
 
@@ -115,7 +113,6 @@ class ChatManager:
         context: str,
         history: list[dict[str, Any]],
     ) -> list[Any]:
-        """Translate saved history and current retrieval context into chat model messages."""
         system_prompt = self.config["llm"]["system_prompt"]
         messages: list[Any] = [SystemMessage(content=system_prompt)]
 
@@ -132,13 +129,29 @@ class ChatManager:
             f"Контекст:\n{context}\n\n"
             f"Вопрос пользователя:\n{question}\n\n"
             "Сформируй ответ на русском языке. Если контекста недостаточно, скажи об этом явно. "
-            "В конце добавь блок 'Источники:' и перечисли использованные документы."
+            "Не добавляй список источников, ссылки на файлы или служебные блоки в конце ответа."
         )
         messages.append(HumanMessage(content=user_prompt))
         return messages
 
+    def _strip_generated_citations(self, answer: str) -> str:
+        normalized = answer.strip()
+        if not normalized:
+            return ""
+
+        pattern = re.compile(r"\n\s*Источники\s*:\s*$", flags=re.IGNORECASE)
+        match = pattern.search(normalized)
+        if match:
+            return normalized[: match.start()].rstrip()
+
+        pattern = re.compile(r"\n\s*Источники\s*:\s*\n", flags=re.IGNORECASE)
+        match = pattern.search(normalized)
+        if match:
+            return normalized[: match.start()].rstrip()
+
+        return normalized
+
     def _create_llm(self) -> Any:
-        """Instantiate the configured chat model backend."""
         llm_config = self.config["llm"]
         provider = llm_config["provider"].lower()
 
