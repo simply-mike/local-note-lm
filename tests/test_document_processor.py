@@ -12,6 +12,7 @@ install_dependency_stubs()
 
 from src.core.document_processor import DocumentProcessor
 from src.core.project_manager import ProjectManager
+from src.core.rag_pipeline import RAGPipeline
 
 
 def build_config() -> dict:
@@ -20,11 +21,17 @@ def build_config() -> dict:
             "projects_root": "projects",
             "default_project_prefix": "project",
         },
+        "embeddings": {
+            "model_name": "test-model",
+            "model_kwargs": {},
+            "encode_kwargs": {},
+        },
         "storage": {
             "chat_history_filename": "chat_history.json",
             "metadata_filename": "metadata.json",
             "documents_dirname": "documents",
             "chroma_dirname": "chroma_db",
+            "chroma_anonymized_telemetry": False,
         },
         "documents": {
             "supported_extensions": [".pdf", ".txt", ".docx", ".md"],
@@ -76,6 +83,18 @@ class DocumentProcessorSmokeTests(unittest.TestCase):
 
         with self.assertRaisesRegex(FileNotFoundError, "Uploaded file not found"):
             self.processor.ingest_files("smoke-project", [str(missing_path)])
+
+    def test_rag_pipeline_disables_chroma_telemetry(self) -> None:
+        rag_pipeline = RAGPipeline(config=build_config(), project_manager=self.manager)
+
+        vector_store = rag_pipeline.get_vector_store("smoke-project")
+        client_settings = vector_store.kwargs["client_settings"]
+
+        self.assertFalse(client_settings.anonymized_telemetry)
+        self.assertEqual(
+            client_settings.chroma_product_telemetry_impl,
+            "src.utils.chroma_telemetry.NoOpProductTelemetryClient",
+        )
 
 
 if __name__ == "__main__":

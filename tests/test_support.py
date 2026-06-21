@@ -196,6 +196,20 @@ def install_dependency_stubs() -> None:
         chroma_module.Chroma = Chroma
         sys.modules["langchain_chroma"] = chroma_module
 
+    if "chromadb.config" not in sys.modules:
+        chromadb_module = types.ModuleType("chromadb")
+        config_module = types.ModuleType("chromadb.config")
+
+        class Settings:
+            def __init__(self, **kwargs) -> None:
+                for key, value in kwargs.items():
+                    setattr(self, key, value)
+
+        config_module.Settings = Settings
+        chromadb_module.config = config_module
+        sys.modules["chromadb"] = chromadb_module
+        sys.modules["chromadb.config"] = config_module
+
     if "langchain_huggingface" not in sys.modules:
         huggingface_module = types.ModuleType("langchain_huggingface")
 

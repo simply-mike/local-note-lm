@@ -54,6 +54,7 @@ storage:
   metadata_filename: "metadata.json"
   documents_dirname: "documents"
   chroma_dirname: "chroma_db"
+  chroma_anonymized_telemetry: false
 
 ui:
   chat_label: "Чат по документам"

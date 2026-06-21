@@ -6,6 +6,7 @@ from collections import defaultdict
 from typing import Any
 
 from langchain.schema import Document
+from chromadb.config import Settings
 from langchain_chroma import Chroma
 from langchain_huggingface import HuggingFaceEmbeddings
 
@@ -14,10 +15,13 @@ from src.utils.logging import get_logger
 
 
 class RAGPipeline:
+    TELEMETRY_IMPL = "src.utils.chroma_telemetry.NoOpProductTelemetryClient"
+
     def __init__(self, config: dict[str, Any], project_manager: ProjectManager) -> None:
         self.config = config
         self.project_manager = project_manager
         self.logger = get_logger(__name__)
+        self.storage_config = config["storage"]
         embeddings_config = config["embeddings"]
         self.embeddings = HuggingFaceEmbeddings(
             model_name=embeddings_config["model_name"],
@@ -31,6 +35,13 @@ class RAGPipeline:
             collection_name=f"project_{project_slug}",
             persist_directory=str(paths.chroma_dir),
             embedding_function=self.embeddings,
+            client_settings=Settings(
+                is_persistent=True,
+                persist_directory=str(paths.chroma_dir),
+                anonymized_telemetry=self.storage_config["chroma_anonymized_telemetry"],
+                chroma_product_telemetry_impl=self.TELEMETRY_IMPL,
+                chroma_telemetry_impl=self.TELEMETRY_IMPL,
+            ),
         )
 
     def index_documents(self, project_slug: str, documents: list[Document]) -> int:
