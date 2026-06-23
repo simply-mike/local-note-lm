@@ -38,11 +38,19 @@ def format_citations(citations: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
+def render_answer(answer: str, citations: list[dict[str, Any]]) -> str:
+    answer = answer.strip()
+    citations_block = format_citations(citations)
+    if not answer:
+        return citations_block
+    return f"{answer}\n\n{citations_block}"
+
+
 def format_chat_history_for_gradio(messages: list[dict[str, Any]]) -> list[dict[str, str]]:
     formatted: list[dict[str, str]] = []
     for item in messages:
         content = str(item.get("content", ""))
         if item.get("role") == "assistant" and item.get("citations"):
-            content = f"{content}\n\n{format_citations(item['citations'])}"
+            content = render_answer(content, item["citations"])
         formatted.append({"role": item.get("role", "assistant"), "content": content})
     return formatted

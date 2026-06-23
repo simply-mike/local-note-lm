@@ -13,9 +13,9 @@ from src.core.rag_pipeline import RAGPipeline
 from src.ui.utils import (
     build_project_choices,
     format_chat_history_for_gradio,
-    format_citations,
     format_project_status,
     list_documents_markdown,
+    render_answer,
 )
 from src.utils.logging import get_logger
 
@@ -78,8 +78,7 @@ def build_app(
         history.append({"role": "assistant", "content": ""})
 
         for payload in chat_manager.answer_question(project_slug, question):
-            citations_block = format_citations(payload["citations"])
-            history[-1]["content"] = f"{payload['answer']}\n\n{citations_block}".strip()
+            history[-1]["content"] = render_answer(payload["answer"], payload["citations"])
             yield history, ""
 
     def summarize_project(project_slug: str):
