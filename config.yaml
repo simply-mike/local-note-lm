@@ -1,5 +1,5 @@
 app:
-  title: "Mini Notebook LM"
+  title: "Local Note LM"
   host: "127.0.0.1"
   port: 7860
   share: false

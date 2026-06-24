@@ -1,4 +1,4 @@
-"""Gradio layout and event wiring for the Mini Notebook LM interface."""
+"""Gradio layout and event wiring for the Local Note LM interface."""
 
 from __future__ import annotations
 

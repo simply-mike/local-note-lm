@@ -1,1 +1,1 @@
-"""Top-level package for Mini Notebook LM."""
+"""Top-level package for Local Note LM."""

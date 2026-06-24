@@ -1,4 +1,4 @@
-"""Application entrypoint for the Mini Notebook LM Gradio app."""
+"""Application entrypoint for the Local Note LM Gradio app."""
 
 from __future__ import annotations
 
