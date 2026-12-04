@@ -1,5 +1,3 @@
-"""Shared logging configuration for consistent debugging across all modules."""
-
 from __future__ import annotations
 
 import logging

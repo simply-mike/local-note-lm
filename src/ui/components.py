@@ -1,5 +1,3 @@
-"""Gradio layout and event wiring for the Local Note LM interface."""
-
 from __future__ import annotations
 
 from typing import Any

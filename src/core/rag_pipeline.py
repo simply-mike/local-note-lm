@@ -1,12 +1,10 @@
-"""Persistent retrieval pipeline built on HuggingFace embeddings and Chroma."""
-
 from __future__ import annotations
 
 from collections import defaultdict
 from typing import Any
 
-from langchain.schema import Document
 from chromadb.config import Settings
+from langchain.schema import Document
 from langchain_chroma import Chroma
 from langchain_huggingface import HuggingFaceEmbeddings
 

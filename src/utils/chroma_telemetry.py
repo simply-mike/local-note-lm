@@ -1,5 +1,3 @@
-"""Chroma telemetry helpers."""
-
 from __future__ import annotations
 
 from chromadb.telemetry.product import ProductTelemetryClient, ProductTelemetryEvent

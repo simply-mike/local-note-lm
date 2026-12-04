@@ -1,10 +1,8 @@
-"""Smoke tests for document ingestion edge cases."""
-
 from __future__ import annotations
 
+import tempfile
 import unittest
 from pathlib import Path
-import tempfile
 
 from test_support import install_dependency_stubs
 

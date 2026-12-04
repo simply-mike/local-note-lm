@@ -1,5 +1,11 @@
 # Local Note LM
 
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
+![uv locked](https://img.shields.io/badge/uv-locked-6E56CF?style=flat-square&logo=uv&logoColor=white)
+![Ruff 0.17.7](https://img.shields.io/badge/Ruff-0.17.7-316DCA?style=flat-square&logo=ruff&logoColor=white)
+![Gradio 4.44.1](https://img.shields.io/badge/Gradio-4.44.1-FF7C00?style=flat-square&logo=gradio&logoColor=white)
+![Chroma 0.5.23](https://img.shields.io/badge/Chroma-0.5.23-4668FF?style=flat-square)
+
 ## Overview
 
 Local retrieval-augmented generation (RAG) chatbot for personal documents. The
@@ -9,17 +15,15 @@ under `projects/<project-slug>/`.
 
 ## Quick start
 
-Requires Python 3.12 and a running Ollama instance. Run the commands from the
+Requires Python 3.12 and uv, with a running Ollama instance. Run the commands from the
 repository root. If Ollama is installed and the server is stopped, run
 `ollama serve` in another terminal first.
 
 ```bash
-python3.12 -m venv .venv312
-source .venv312/bin/activate
-python -m pip install -r requirements.txt
+uv sync --locked
 cp .env.example .env
 ollama pull llama3.2:3b
-python main.py
+uv run --locked python -m src.main
 ```
 
 Open the [local Gradio UI](http://127.0.0.1:7860). The default embedding model,
@@ -50,7 +54,8 @@ in `OLLAMA_BASE_URL` in `.env`. To use an OpenAI-compatible vLLM server, set
 ## Checks
 
 ```bash
-python -m unittest discover -s tests -v
+uv run --locked ruff check
+uv run --locked python -m unittest discover -s tests -v
 ```
 
 The smoke suite covers project creation, document ingestion, chat fallback, and source
@@ -60,7 +65,7 @@ formatting.
 
 | Path | Purpose |
 | --- | --- |
-| [`main.py`](main.py) | Gradio entry point |
+| [`src/main.py`](src/main.py) | Gradio entry point |
 | [`config.yaml`](config.yaml) | App, storage, model, and retrieval settings |
 | [`src/core/`](src/core/) | Project storage, ingestion, retrieval, and chat |
 | [`src/ui/`](src/ui/) | Gradio components |

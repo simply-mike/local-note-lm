@@ -1,5 +1,3 @@
-"""Document ingestion, loading, and chunking for project knowledge bases."""
-
 from __future__ import annotations
 
 import shutil

@@ -1,5 +1,3 @@
-"""Project storage management for persistent multi-project RAG workspaces."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass

@@ -1,5 +1,3 @@
-"""Chat orchestration, persistent memory, and LLM provider abstraction."""
-
 from __future__ import annotations
 
 import os

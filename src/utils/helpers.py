@@ -1,5 +1,3 @@
-"""Generic helper utilities for config loading, filesystem IO, and metadata timestamps."""
-
 from __future__ import annotations
 
 import json

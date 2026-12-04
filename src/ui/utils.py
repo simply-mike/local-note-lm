@@ -1,5 +1,3 @@
-"""Formatting helpers that adapt backend data structures to Gradio-friendly UI values."""
-
 from __future__ import annotations
 
 from typing import Any
