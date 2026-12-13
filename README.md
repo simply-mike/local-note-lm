@@ -8,9 +8,18 @@
 
 ## Overview
 
-Local retrieval-augmented generation (RAG) chatbot for personal documents. The
-Gradio UI streams answers and cites the chunks retrieved by LangChain and Chroma.
-Each project keeps its documents, Chroma index, and chat history on your device.
+A local chatbot for asking questions about your own documents. It uses
+retrieval-augmented generation (RAG) to find relevant passages in a project and
+include them in the prompt. Open those passages from the chat to check an answer.
+
+## Use cases
+
+- **Research and study.** Upload a few papers and your reading notes, ask how two
+  authors define a term, and compare the cited passages.
+- **Personal reference.** Keep manuals and troubleshooting notes in a project.
+  Ask for a procedure and open the source passage before following the steps.
+- **Project handover.** Collect meeting notes and design decisions, then ask
+  why an option was chosen. Keep unrelated work in separate projects.
 
 ## Quick start
 
@@ -43,6 +52,47 @@ printf 'Библиотека открывается в 09:00.\n' > "${TMPDIR:-/t
    `local-note-demo.txt` citation to read the retrieved passage.
 4. Restart `local-note-lm`. The project selector restores the latest project,
    including its document list, chat history, and citation links.
+
+## How it works
+
+### Ingestion and index
+
+1. The [document processor](src/local_note_lm/core/document_processor.py) copies
+   uploads into the active project's `documents/` directory and extracts text
+   with a format-specific loader. LangChain splits the text into chunks of up
+   to 1,000 characters with a 200-character overlap target. Each chunk carries
+   the source filename and chunk number, plus metadata provided by the loader.
+2. The [RAG pipeline](src/local_note_lm/core/rag_pipeline.py) embeds the chunks
+   on the CPU using `ai-forever/sbert_large_nlu_ru` by default and normalizes
+   the vectors. It stores the vectors, chunk text, and metadata in a dedicated
+   Chroma collection inside the project's `chroma_db/` directory.
+3. Chroma 0.5.23 stores text, metadata, and the write-ahead log in SQLite and
+   keeps a persistent HNSW vector index. Newly written vectors can also be found
+   through an in-memory brute-force buffer until they are added to HNSW.
+   The app uses Chroma's default `l2` distance.
+   [Storage layout](https://cookbook.chromadb.dev/core/storage-layout/) ·
+   [Chroma 0.5.23 index configuration](https://github.com/chroma-core/chroma/blob/0.5.23/chromadb/segment/impl/vector/hnsw_params.py) ·
+   [Persistent vector index](https://github.com/chroma-core/chroma/blob/0.5.23/chromadb/segment/impl/vector/local_persistent_hnsw.py)
+
+### From question to answer
+
+1. The retriever embeds the current question with the same model and searches
+   the active project's collection. By default, Chroma returns up to six
+   chunks by vector similarity. Those chunks go straight into the prompt
+   without a separate reranker.
+2. The [chat manager](src/local_note_lm/core/chat_manager.py) builds the prompt
+   from those passages, the last eight chat messages, and the current
+   question. It streams the answer from Ollama's `llama3.2:3b` by default.
+   Follow-up questions work best when they name the topic to retrieve because
+   the retriever only sees the current question.
+3. The app builds citation links from the retrieved chunks. Open a link to
+   check the passage against the answer, particularly when the question asks
+   for a fact or a procedure. The project keeps its files, index, and chat
+   history on disk between sessions.
+
+With the default loopback Ollama endpoint, both embedding and generation run on
+the same machine after model downloads. If you configure a remote generation
+endpoint, the prompt and retrieved passages are sent to that endpoint.
 
 ## Configuration
 
