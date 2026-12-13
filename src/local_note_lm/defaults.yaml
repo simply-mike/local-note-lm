@@ -4,7 +4,6 @@ app:
   port: 7860
   share: false
   projects_root: "projects"
-  cache_root: ".cache"
   default_project_prefix: "project"
   log_level: "INFO"
 
@@ -18,6 +17,7 @@ llm:
     Если данных недостаточно, честно скажи об этом. Всегда перечисляй использованные источники.
   ollama:
     model: "llama3.2:3b"
+    model_env: "OLLAMA_MODEL"
     base_url_env: "OLLAMA_BASE_URL"
     default_base_url: "http://localhost:11434"
   vllm:

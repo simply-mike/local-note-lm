@@ -4,14 +4,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from src.utils.helpers import (
+from local_note_lm.utils.helpers import (
     current_timestamp,
     ensure_directory,
     load_json_file,
     save_json_file,
     slugify_name,
 )
-from src.utils.logging import get_logger
+from local_note_lm.utils.logging import get_logger
 
 
 @dataclass(slots=True)
@@ -72,7 +72,11 @@ class ProjectManager:
         return metadata
 
     def get_project_paths(self, project_slug: str) -> ProjectPaths:
+        if project_slug in {"", ".", ".."} or Path(project_slug).name != project_slug:
+            raise ValueError("Invalid project slug.")
         project_root = self.projects_root / project_slug
+        if project_root.resolve().parent != self.projects_root.resolve():
+            raise ValueError("Project path must stay inside the projects directory.")
         return ProjectPaths(
             root=project_root,
             documents_dir=project_root / self.storage_config["documents_dirname"],

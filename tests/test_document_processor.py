@@ -8,9 +8,9 @@ from test_support import install_dependency_stubs
 
 install_dependency_stubs()
 
-from src.core.document_processor import DocumentProcessor
-from src.core.project_manager import ProjectManager
-from src.core.rag_pipeline import RAGPipeline
+from local_note_lm.core.document_processor import DocumentProcessor
+from local_note_lm.core.project_manager import ProjectManager
+from local_note_lm.core.rag_pipeline import RAGPipeline
 
 
 def build_config() -> dict:
@@ -91,7 +91,7 @@ class DocumentProcessorSmokeTests(unittest.TestCase):
         self.assertFalse(client_settings.anonymized_telemetry)
         self.assertEqual(
             client_settings.chroma_product_telemetry_impl,
-            "src.utils.chroma_telemetry.NoOpProductTelemetryClient",
+            "local_note_lm.utils.chroma_telemetry.NoOpProductTelemetryClient",
         )
 
 

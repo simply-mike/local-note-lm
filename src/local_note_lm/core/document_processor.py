@@ -12,9 +12,9 @@ from langchain_community.document_loaders import (
     TextLoader,
 )
 
-from src.core.project_manager import ProjectManager
-from src.utils.helpers import current_timestamp
-from src.utils.logging import get_logger
+from local_note_lm.core.project_manager import ProjectManager
+from local_note_lm.utils.helpers import current_timestamp
+from local_note_lm.utils.logging import get_logger
 
 
 class DocumentProcessor:

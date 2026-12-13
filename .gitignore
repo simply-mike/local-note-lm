@@ -9,3 +9,6 @@ venv/
 .cache/
 .private-notes/
 projects/
+*.egg-info/
+build/
+dist/

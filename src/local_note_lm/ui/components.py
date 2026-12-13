@@ -1,21 +1,22 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import gradio as gr
 
-from src.core.chat_manager import ChatManager
-from src.core.document_processor import DocumentProcessor
-from src.core.project_manager import ProjectManager
-from src.core.rag_pipeline import RAGPipeline
-from src.ui.utils import (
+from local_note_lm.core.chat_manager import ChatManager
+from local_note_lm.core.document_processor import DocumentProcessor
+from local_note_lm.core.project_manager import ProjectManager
+from local_note_lm.core.rag_pipeline import RAGPipeline
+from local_note_lm.ui.utils import (
     build_project_choices,
     format_chat_history_for_gradio,
     format_project_status,
     list_documents_markdown,
     render_answer,
 )
-from src.utils.logging import get_logger
+from local_note_lm.utils.logging import get_logger
 
 
 def build_app(
@@ -24,6 +25,7 @@ def build_app(
     document_processor: DocumentProcessor,
     rag_pipeline: RAGPipeline,
     chat_manager: ChatManager,
+    excerpt_dir: Path,
 ) -> gr.Blocks:
     logger = get_logger(__name__)
 
@@ -49,7 +51,7 @@ def build_app(
         return (
             format_project_status(metadata),
             list_documents_markdown(project_manager.list_project_documents(project_slug)),
-            format_chat_history_for_gradio(history),
+            format_chat_history_for_gradio(history, excerpt_dir),
         )
 
     def upload_documents(project_slug: str, files: list[Any]):
@@ -76,7 +78,9 @@ def build_app(
         history.append({"role": "assistant", "content": ""})
 
         for payload in chat_manager.answer_question(project_slug, question):
-            history[-1]["content"] = render_answer(payload["answer"], payload["citations"])
+            history[-1]["content"] = render_answer(
+                payload["answer"], payload["citations"], excerpt_dir
+            )
             yield history, ""
 
     def summarize_project(project_slug: str):
@@ -146,6 +150,12 @@ def build_app(
             show_api=False,
         )
         project_selector.change(
+            fn=load_project,
+            inputs=[project_selector],
+            outputs=[project_status, documents_view, chatbot],
+            show_api=False,
+        )
+        app.load(
             fn=load_project,
             inputs=[project_selector],
             outputs=[project_status, documents_view, chatbot],

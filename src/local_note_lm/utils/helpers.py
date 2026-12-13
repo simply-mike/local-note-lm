@@ -4,6 +4,7 @@ import json
 import os
 from datetime import datetime, timezone
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any
 
 import yaml
@@ -24,8 +25,14 @@ def load_json_file(path: Path, default: Any) -> Any:
 
 def save_json_file(path: Path, payload: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as file:
-        json.dump(payload, file, ensure_ascii=False, indent=2)
+    file = NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False)
+    temporary_path = Path(file.name)
+    try:
+        with file:
+            json.dump(payload, file, ensure_ascii=False, indent=2)
+        temporary_path.replace(path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
 
 
 def ensure_directory(path: Path) -> Path:
@@ -33,13 +40,8 @@ def ensure_directory(path: Path) -> Path:
     return path
 
 
-def configure_local_model_cache(root_dir: Path, cache_root: str) -> Path:
-    cache_dir = ensure_directory(root_dir / cache_root)
-    huggingface_dir = ensure_directory(cache_dir / "huggingface")
-    os.environ.setdefault("HF_HOME", str(huggingface_dir))
-    os.environ.setdefault("HUGGINGFACE_HUB_CACHE", str(huggingface_dir / "hub"))
-    os.environ.setdefault("TRANSFORMERS_CACHE", str(huggingface_dir / "transformers"))
-    return cache_dir
+def configure_local_model_cache(cache_dir: Path) -> None:
+    os.environ.setdefault("HF_HOME", str(cache_dir / "huggingface"))
 
 
 def slugify_name(value: str) -> str:

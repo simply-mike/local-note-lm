@@ -8,10 +8,10 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langchain_ollama import ChatOllama
 from langchain_openai import ChatOpenAI
 
-from src.core.project_manager import ProjectManager
-from src.core.rag_pipeline import RAGPipeline
-from src.utils.helpers import current_timestamp
-from src.utils.logging import get_logger
+from local_note_lm.core.project_manager import ProjectManager
+from local_note_lm.core.rag_pipeline import RAGPipeline
+from local_note_lm.utils.helpers import current_timestamp
+from local_note_lm.utils.logging import get_logger
 
 
 class ChatManager:
@@ -54,8 +54,16 @@ class ChatManager:
             final_answer = "Не удалось получить ответ от модели. Попробуйте повторить запрос."
             yield {"answer": final_answer, "citations": citations}
 
-        self._append_message(project_slug, role="user", content=question, citations=[])
-        self._append_message(project_slug, role="assistant", content=final_answer, citations=citations)
+        payload = self.project_manager.load_chat_history(project_slug)
+        timestamp = current_timestamp()
+        payload["messages"].extend([
+            {"role": "user", "content": question, "timestamp": timestamp, "citations": []},
+            {
+                "role": "assistant", "content": final_answer,
+                "timestamp": timestamp, "citations": citations,
+            },
+        ])
+        self.project_manager.save_chat_history(project_slug, payload)
         self.logger.info("Answered question for project '%s' with %s citations", project_slug, len(citations))
 
     def build_project_summary(self, project_slug: str) -> str:
@@ -75,24 +83,6 @@ class ChatManager:
         ]
         response = llm.invoke(messages)
         return str(getattr(response, "content", "")).strip()
-
-    def _append_message(
-        self,
-        project_slug: str,
-        role: str,
-        content: str,
-        citations: list[dict[str, Any]],
-    ) -> None:
-        payload = self.project_manager.load_chat_history(project_slug)
-        payload.setdefault("messages", []).append(
-            {
-                "role": role,
-                "content": content,
-                "timestamp": current_timestamp(),
-                "citations": citations,
-            }
-        )
-        self.project_manager.save_chat_history(project_slug, payload)
 
     def _build_context(self, documents: list[Any]) -> str:
         if not documents:
@@ -157,7 +147,7 @@ class ChatManager:
             ollama_cfg = llm_config["ollama"]
             base_url = os.getenv(ollama_cfg["base_url_env"], ollama_cfg["default_base_url"])
             return ChatOllama(
-                model=ollama_cfg["model"],
+                model=os.getenv(ollama_cfg.get("model_env", "OLLAMA_MODEL"), ollama_cfg["model"]),
                 base_url=base_url,
                 temperature=llm_config["temperature"],
             )

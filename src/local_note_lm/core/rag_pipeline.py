@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from functools import cached_property
 from typing import Any
 
 from chromadb.config import Settings
@@ -8,20 +9,23 @@ from langchain.schema import Document
 from langchain_chroma import Chroma
 from langchain_huggingface import HuggingFaceEmbeddings
 
-from src.core.project_manager import ProjectManager
-from src.utils.logging import get_logger
+from local_note_lm.core.project_manager import ProjectManager
+from local_note_lm.utils.logging import get_logger
 
 
 class RAGPipeline:
-    TELEMETRY_IMPL = "src.utils.chroma_telemetry.NoOpProductTelemetryClient"
+    TELEMETRY_IMPL = "local_note_lm.utils.chroma_telemetry.NoOpProductTelemetryClient"
 
     def __init__(self, config: dict[str, Any], project_manager: ProjectManager) -> None:
         self.config = config
         self.project_manager = project_manager
         self.logger = get_logger(__name__)
         self.storage_config = config["storage"]
-        embeddings_config = config["embeddings"]
-        self.embeddings = HuggingFaceEmbeddings(
+
+    @cached_property
+    def embeddings(self) -> HuggingFaceEmbeddings:
+        embeddings_config = self.config["embeddings"]
+        return HuggingFaceEmbeddings(
             model_name=embeddings_config["model_name"],
             model_kwargs=embeddings_config.get("model_kwargs", {}),
             encode_kwargs=embeddings_config.get("encode_kwargs", {}),
@@ -92,7 +96,7 @@ class RAGPipeline:
                 {
                     "source": source,
                     "chunk_index": chunk_index,
-                    "preview": document.page_content[:240].strip(),
+                    "preview": document.page_content.strip(),
                 }
             )
 

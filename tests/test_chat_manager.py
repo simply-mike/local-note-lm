@@ -10,8 +10,9 @@ install_dependency_stubs()
 
 from langchain_core.messages import AIMessage
 
-from src.core.chat_manager import ChatManager
-from src.core.project_manager import ProjectManager
+from local_note_lm.core.chat_manager import ChatManager
+from local_note_lm.core.project_manager import ProjectManager
+from local_note_lm.ui.utils import format_chat_history_for_gradio
 
 
 class DummyRAGPipeline:
@@ -121,6 +122,22 @@ class ChatManagerSmokeTests(unittest.TestCase):
 
         history = self.project_manager.load_chat_history("smoke-project")
         self.assertEqual(history["messages"][-1]["content"], "Ответ по документу.")
+
+    def test_restored_history_renders_source_excerpt_links(self) -> None:
+        citation = {"source": "notes.txt", "chunk_index": 0, "preview": "The library opens at 09:00."}
+        self.chat_manager.rag_pipeline.build_citations = lambda documents: [citation]
+        self.chat_manager._create_llm = lambda: CitationLeakingLLM()
+        list(self.chat_manager.answer_question("smoke-project", "Когда открывается библиотека?"))
+
+        restarted = ProjectManager(root_dir=self.root_path, config=self.config)
+        excerpt_dir = self.root_path / "fresh-excerpts"
+        excerpt_dir.mkdir()
+        history = restarted.load_chat_history("smoke-project")["messages"]
+        chat = format_chat_history_for_gradio(history, excerpt_dir)
+
+        self.assertIn("[notes.txt · фрагмент 0](/file=", chat[-1]["content"])
+        excerpt, = excerpt_dir.glob("*.txt")
+        self.assertIn("The library opens at 09:00.", excerpt.read_text())
 
 
 if __name__ == "__main__":

@@ -31,4 +31,9 @@ jobs:
         run: uv run --locked --only-dev ruff check
 
       - name: Run tests
+        env:
+          PYTHONPATH: src
         run: uv run --locked --only-dev python -m unittest discover -s tests -v
+
+      - name: Build distribution
+        run: uv build

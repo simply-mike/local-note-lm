@@ -8,7 +8,7 @@ from test_support import install_dependency_stubs
 
 install_dependency_stubs()
 
-from src.core.project_manager import ProjectManager
+from local_note_lm.core.project_manager import ProjectManager
 
 
 def build_config() -> dict:

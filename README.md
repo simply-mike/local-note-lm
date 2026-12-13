@@ -10,24 +10,23 @@
 
 Local retrieval-augmented generation (RAG) chatbot for personal documents. The
 Gradio UI streams answers and cites the chunks retrieved by LangChain and Chroma.
-Each project keeps its own documents, Chroma index, chat history, and metadata
-under `projects/<project-slug>/`.
+Each project keeps its documents, Chroma index, and chat history on your device.
 
 ## Quick start
 
-Requires Python 3.12 and uv, with a running Ollama instance. Run the commands from the
-repository root. If Ollama is installed and the server is stopped, run
-`ollama serve` in another terminal first.
+Requires uv and Ollama. If Ollama is stopped, run `ollama serve` in another
+terminal. Pull the chat model with `ollama pull llama3.2:3b`. From the repository
+root, install the launcher with uv.
 
 ```bash
-uv sync --locked
-cp .env.example .env
-ollama pull llama3.2:3b
-uv run --locked python -m src.main
+uv tool install --python 3.12 .
+local-note-lm
 ```
 
-Open the [local Gradio UI](http://127.0.0.1:7860). The default embedding model,
-`ai-forever/sbert_large_nlu_ru`, is downloaded on first use and cached in `.cache/`.
+Open the [local Gradio UI](http://127.0.0.1:7860). Indexing your first document
+downloads the default embedding model, `ai-forever/sbert_large_nlu_ru`, to the
+user cache. To run directly from a checkout with the locked dependencies, use
+`uv run --locked local-note-lm`.
 
 ## Usage
 
@@ -40,16 +39,24 @@ printf 'Библиотека открывается в 09:00.\n' > "${TMPDIR:-/t
 1. Enter a project name and click **Создать проект**.
 2. Upload the sample file under **Документы** and click **Индексировать документы**.
    The uploader accepts PDF, TXT, DOCX, and Markdown.
-3. Ask *Во сколько открывается библиотека?* in the chat. The answer should cite
-   `local-note-demo.txt` and mention `09:00`.
+3. Ask *Во сколько открывается библиотека?* in the chat. Open the
+   `local-note-demo.txt` citation to read the retrieved passage.
+4. Restart `local-note-lm`. The project selector restores the latest project,
+   including its document list, chat history, and citation links.
 
 ## Configuration
 
-[`config.yaml`](config.yaml) controls the provider, model, document chunking, and
-retrieval depth. For Ollama, set the model in `llm.ollama.model` and the endpoint
-in `OLLAMA_BASE_URL` in `.env`. To use an OpenAI-compatible vLLM server, set
-`llm.provider` to `vllm` and configure `VLLM_BASE_URL`, `VLLM_MODEL`, and
-`VLLM_API_KEY` as shown in [`.env.example`](.env.example).
+The data directory is `~/Library/Application Support/local-note-lm` on macOS and
+`${XDG_DATA_HOME:-$HOME/.local/share}/local-note-lm` on Linux. Use `--data-dir` to
+override it. Projects live under `projects/<project-slug>/` in that directory.
+To reopen projects from an older checkout, pass the checkout path to `--data-dir`.
+
+Put `config.yaml` and `.env` in the data directory. A `config.yaml` can override
+individual settings from the [bundled defaults](src/local_note_lm/defaults.yaml).
+Use `--config` to load a different YAML file. For Ollama, set `OLLAMA_MODEL`
+and `OLLAMA_BASE_URL` in `.env`. For an OpenAI-compatible vLLM server, set
+`llm.provider` to `vllm` in YAML and configure the `VLLM_*` settings from
+[`.env.example`](.env.example).
 
 ## Checks
 
@@ -65,8 +72,8 @@ formatting.
 
 | Path | Purpose |
 | --- | --- |
-| [`src/main.py`](src/main.py) | Gradio entry point |
-| [`config.yaml`](config.yaml) | App, storage, model, and retrieval settings |
-| [`src/core/`](src/core/) | Project storage, ingestion, retrieval, and chat |
-| [`src/ui/`](src/ui/) | Gradio components |
+| [`src/local_note_lm/cli.py`](src/local_note_lm/cli.py) | Launcher and configuration |
+| [`src/local_note_lm/defaults.yaml`](src/local_note_lm/defaults.yaml) | Bundled settings |
+| [`src/local_note_lm/core/`](src/local_note_lm/core/) | Project storage, ingestion, retrieval, and chat |
+| [`src/local_note_lm/ui/`](src/local_note_lm/ui/) | Gradio components |
 | [`tests/`](tests/) | Smoke tests |
